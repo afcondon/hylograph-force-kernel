@@ -121,7 +121,11 @@ pub fn rect_collide_with(
                             1.0
                         }
                     };
-                    let along_x = ox <= oy;
+                    // An axis on which both are held cannot separate them,
+                    // so the push goes along the other one.
+                    let jammed_x = options.held[i].0 && options.held[j].0;
+                    let jammed_y = options.held[i].1 && options.held[j].1;
+                    let along_x = !jammed_x && (jammed_y || ox <= oy);
                     let (i_held, j_held) =
                         if along_x { (options.held[i].0, options.held[j].0) } else { (options.held[i].1, options.held[j].1) };
                     if i_held {

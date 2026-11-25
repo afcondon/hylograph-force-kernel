@@ -1421,6 +1421,31 @@ fn a_pinned_rectangle_does_not_move_and_the_other_takes_the_whole_push() {
 }
 
 #[test]
+fn two_rectangles_held_on_the_axis_of_least_overlap_part_along_the_other() {
+    // Two wide labels pinned to one rank: overlap 70 in x, 10 in y. A push
+    // in y could never part them, so they part in x, by area (35 each).
+    let mut sim = bare(&[(0.0, 0.0), (10.0, 0.0)]);
+    sim.set_fixed(&[Real::NAN, 0.0, Real::NAN, 0.0]);
+    let id = sim.add_rect_collide(40.0, 5.0, 1.0, 1);
+    apply(&mut sim, id, 1.0);
+    assert_exact(&velocities(&sim), &[(-35.0, 0.0), (35.0, 0.0)]);
+
+    // Held on y only one of them: unchanged, the other takes all of y.
+    let mut sim = bare(&[(0.0, 0.0), (10.0, 1.0)]);
+    sim.set_fixed(&[Real::NAN, 0.0, Real::NAN, Real::NAN]);
+    let id = sim.add_rect_collide(40.0, 5.0, 1.0, 1);
+    apply(&mut sim, id, 1.0);
+    assert_exact(&velocities(&sim), &[(0.0, 0.0), (0.0, 9.0)]);
+
+    // Both held on both axes: nothing.
+    let mut sim = bare(&[(0.0, 0.0), (10.0, 0.0)]);
+    sim.set_fixed(&[0.0, 0.0, 10.0, 0.0]);
+    let id = sim.add_rect_collide(40.0, 5.0, 1.0, 1);
+    apply(&mut sim, id, 1.0);
+    assert_exact(&velocities(&sim), &[(0.0, 0.0), (0.0, 0.0)]);
+}
+
+#[test]
 fn a_filter_and_groups_choose_which_rectangles_collide() {
     // Three coincident-ish squares in a row, all overlapping.
     let points = [(0.0, 0.0), (6.0, 0.0), (12.0, 0.0)];

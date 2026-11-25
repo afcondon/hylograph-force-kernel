@@ -920,8 +920,13 @@ impl Force {
     ///      dx = a_i.x - a_j.x          dy = a_i.y - a_j.y
     ///      ox = (w_i + w_j) - |dx|     oy = (h_i + h_j) - |dy|
     ///    The pair overlaps when ox > 0 and oy > 0. If it does, the push is
-    ///    along x if ox <= oy and along y otherwise. If i is held on that
-    ///    axis, nothing more happens for this pair. Otherwise
+    ///    along the axis on which they overlap least (x if ox <= oy, y
+    ///    otherwise), unless both i and j are held on that axis: a push along
+    ///    it could never separate them, so it goes along the other axis
+    ///    instead. If both are held on both axes, nothing happens for this
+    ///    pair. If i is held on the axis chosen, nothing more happens for
+    ///    this pair (j, which is then not held on it, takes the whole push on
+    ///    its own turn). Otherwise
     ///      share = 1                      if j is held on that axis
     ///            = A_j / (A_i + A_j)      otherwise, with A = w * h
     ///                                     (1/2 if A_i + A_j is not above 0)
@@ -933,7 +938,10 @@ impl Force {
     /// So a held rectangle is never moved, and what overlaps it takes the
     /// whole correction; two free rectangles share it, the smaller moving
     /// more, the two parts sum to the overlap, and with strength 1 one
-    /// isolated pair is exactly separated.
+    /// isolated pair is exactly separated; and two rectangles held on the
+    /// same axis (two wide labels pinned to one rank) are pushed apart along
+    /// the other. The choice of axis is the same from both sides of a pair,
+    /// since ox, oy and "both held" are.
     ///
     /// THE SQUEEZE. A wide rectangle nearly always overlaps another least
     /// vertically, so it is only ever pushed up or down; caught between two
@@ -1077,8 +1085,13 @@ impl Force {
                     let area_j = wj * hj;
                     let by_area = if area_i + area_j > 0.0 { area_j / (area_i + area_j) } else { 0.5 };
                     let tie: Real = if i < j { -1.0 } else { 1.0 };
+                    // An axis on which both are held cannot separate them,
+                    // so the push goes along the other one.
+                    let jammed_x = held_x && !fixed[j * 2].is_nan();
+                    let jammed_y = held_y && !fixed[j * 2 + 1].is_nan();
                     // 0 for x, 1 for y.
-                    let (axis, offset, overlap, held) = if ox <= oy { (0, dx, ox, held_x) } else { (1, dy, oy, held_y) };
+                    let (axis, offset, overlap, held) =
+                        if !jammed_x && (jammed_y || ox <= oy) { (0, dx, ox, held_x) } else { (1, dy, oy, held_y) };
                     if held {
                         continue;
                     }
